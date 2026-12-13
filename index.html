@@ -145,91 +145,31 @@ addEventListener('hashchange',route);route()})();
 </section>
 <script>
 (function(){
-  // Hoja de cálculo fuente. La pestaña consultada por defecto es la primera del documento.
-  var SHEET_ID = "1yLCquUByDhpvsm9NoK_oNfppWfpL_w7Q";
-  var SHEET_NAME = ""; // Si desea una pestaña concreta, escriba aquí su nombre exacto.
-  var SHEET_URL = "https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:json"+(SHEET_NAME ? "&sheet="+encodeURIComponent(SHEET_NAME) : "");
-  var launch=document.getElementById('farm-chat-launch');
-  var panel=document.getElementById('farm-chat');
-  var close=document.getElementById('farm-chat-close');
-  var form=document.getElementById('farm-chat-form');
-  var input=document.getElementById('farm-chat-input');
-  var log=document.getElementById('farm-chat-log');
-  var send=document.getElementById('farm-chat-send');
-
-  function openChat(e){if(e)e.preventDefault();panel.classList.add('open');launch.setAttribute('aria-expanded','true');input.focus();}
-  function closeChat(){panel.classList.remove('open');launch.setAttribute('aria-expanded','false');}
-  function bubble(text,who){
-    var el=document.createElement('div');el.className='farm-msg '+who;
-    el.textContent=text;log.appendChild(el);log.scrollTop=log.scrollHeight;
-  }
-  function normalize(value){
-    return String(value==null?'':value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
-  }
-  function loadSheet(){
-    return new Promise(function(resolve,reject){
-      var finished=false;
-      var timer=setTimeout(function(){finish(new Error('Tiempo de espera agotado.'));},15000);
-      var script=document.createElement('script');
-      var previous=window.google;
-      window.google=window.google||{};
-      window.google.visualization=window.google.visualization||{};
-      window.google.visualization.Query=window.google.visualization.Query||{};
-      var oldCallback=window.google.visualization.Query.setResponse;
-      function finish(err,data){
-        if(finished)return;finished=true;clearTimeout(timer);
-        script.remove();
-        if(oldCallback)window.google.visualization.Query.setResponse=oldCallback;
-        else if(window.google&&window.google.visualization&&window.google.visualization.Query)delete window.google.visualization.Query.setResponse;
-        if(err)reject(err);else resolve(data);
-      }
-      window.google.visualization.Query.setResponse=function(data){finish(null,data);};
-      script.onerror=function(){finish(new Error('No se pudo leer la hoja.'));};
-      script.src=SHEET_URL;
-      document.head.appendChild(script);
-    });
-  }
-  function getRows(data){
-    if(!data||!data.table)throw new Error('La hoja no devolvió datos.');
-    var cols=data.table.cols||[];
-    var headers=cols.map(function(c,i){return String(c.label||c.id||('Campo '+(i+1))).trim();});
-    return (data.table.rows||[]).map(function(row){
-      var obj={};
-      (row.c||[]).forEach(function(cell,i){
-        obj[headers[i]||('Campo '+(i+1))]=cell&&cell.v!=null?String(cell.f||cell.v):'';
-      });
-      return obj;
-    }).filter(function(row){return Object.keys(row).some(function(k){return String(row[k]).trim()!=='';});});
-  }
-  function formatMatches(rows,query){
-    var q=normalize(query);
-    var found=rows.map(function(row){
-      var values=Object.keys(row).map(function(k){return normalize(row[k]);});
-      var score=values.some(function(v){return v===q;})?3:(values.some(function(v){return v.indexOf(q)!==-1;})?2:0);
-      return {row:row,score:score};
-    }).filter(function(x){return x.score>0;}).sort(function(a,b){return b.score-a.score;}).slice(0,6);
-    if(!found.length)return 'No encontré coincidencias para “'+query+'” en la hoja de inventario. Verifica el nombre o código del medicamento, o consulta con Farmacia.';
-    return 'Resultados encontrados en la base de datos:\n\n'+found.map(function(item,index){
-      return (index+1)+'. '+Object.keys(item.row).filter(function(k){return String(item.row[k]).trim()!=='';}).map(function(k){return k+': '+item.row[k];}).join('\n   ');
-    }).join('\n\n')+'\n\nLa información refleja lo registrado en la hoja; confirma la disponibilidad física con Farmacia.';
-  }
-  launch.addEventListener('click',openChat);close.addEventListener('click',closeChat);
-  document.querySelectorAll('[data-chat]').forEach(function(a){a.addEventListener('click',openChat);});
-  form.addEventListener('submit',async function(e){
-    e.preventDefault();var message=input.value.trim();if(!message)return;
-    bubble(message,'user');input.value='';send.disabled=true;send.textContent='Buscando…';
-    try{
-      var data=await loadSheet();
-      var rows=getRows(data);
-      if(!rows.length)throw new Error('La hoja no contiene registros legibles.');
-      bubble(formatMatches(rows,message),'bot');
-    }catch(err){
-      bubble('No fue posible consultar la hoja de cálculo. Para habilitar la consulta desde la web, configura el archivo en Google Sheets como “Cualquier persona con el enlace – Lector” o publícalo en la web. Si la base usa una pestaña distinta de la primera, indica su nombre en SHEET_NAME dentro del código. No se muestran datos porque no se pudo verificar el acceso.','bot');
-    }finally{
-      send.disabled=false;send.textContent='Enviar';input.focus();
-    }
-  });
+ var WEBHOOK_URL="https://n8n.yulsmarketing.com/webhook/hospital-santa-rosa-farmacia";
+ var launch=document.getElementById('farm-chat-launch'),panel=document.getElementById('farm-chat'),close=document.getElementById('farm-chat-close');
+ var form=document.getElementById('farm-chat-form'),input=document.getElementById('farm-chat-input'),log=document.getElementById('farm-chat-log'),send=document.getElementById('farm-chat-send');
+ function openChat(e){if(e)e.preventDefault();panel.classList.add('open');launch.setAttribute('aria-expanded','true');input.focus();}
+ function closeChat(){panel.classList.remove('open');launch.setAttribute('aria-expanded','false');}
+ function bubble(text,who){var el=document.createElement('div');el.className='farm-msg '+who;el.textContent=text;log.appendChild(el);log.scrollTop=log.scrollHeight;}
+ launch.addEventListener('click',openChat);close.addEventListener('click',closeChat);
+ document.querySelectorAll('[data-chat]').forEach(function(a){a.addEventListener('click',openChat);});
+ form.addEventListener('submit',async function(e){
+  e.preventDefault();var message=input.value.trim();if(!message)return;
+  bubble(message,'user');input.value='';send.disabled=true;send.textContent='Consultando…';
+  try{
+   if(WEBHOOK_URL.indexOf('TU-N8N-DOMINIO')!==-1)throw new Error('Configura la URL de producción del webhook de n8n en WEBHOOK_URL.');
+   var body=new URLSearchParams();body.set('query',message);
+   var response=await fetch(WEBHOOK_URL,{method:'POST',body:body,mode:'cors'});
+   if(!response.ok)throw new Error('El webhook respondió con estado '+response.status+'.');
+   var data=await response.json();
+   if(data&&data.ok===false)throw new Error(data.reply||'n8n no pudo consultar el inventario.');
+   var reply=data&&(data.reply||data.response||data.message);
+   if(typeof reply!=='string'||!reply.trim())throw new Error('n8n devolvió una respuesta vacía.');
+   bubble(reply,'bot');
+  }catch(err){bubble('No se pudo completar la consulta. '+(err&&err.message?err.message:'Verifica la conexión con n8n.'),'bot');}
+  finally{send.disabled=false;send.textContent='Enviar';input.focus();}
+ });
 })();
-</script>
+</script></script>
 
 </body></html>
